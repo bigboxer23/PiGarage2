@@ -32,6 +32,21 @@ public class CommunicationService extends BaseService {
 	@Value("$GarageCloseWarningUrl")
 	private String kGarageCloseWarningUrl;
 
+	/** Makes the GET request for a notification url */
+	interface HttpCaller {
+		void get(String url) throws IOException;
+	}
+
+	private final HttpCaller httpCaller;
+
+	public CommunicationService() {
+		this(url -> OkHttpUtil.getSynchronous(url, null));
+	}
+
+	CommunicationService(HttpCaller httpCaller) {
+		this.httpCaller = httpCaller;
+	}
+
 	public void garageDoorOpened() {
 		log.info("Potentially Sending Notification " + myStatusService.isHouseDoorRecentlyOpened());
 		// Don't trigger notification if house door was recently used, assuming someone inside the
@@ -66,7 +81,7 @@ public class CommunicationService extends BaseService {
 			return;
 		}
 		try {
-			OkHttpUtil.getSynchronous(theUrl, null);
+			httpCaller.get(theUrl);
 		} catch (IOException e) {
 			log.warn("error doing action: " + theUrl, e);
 		}
