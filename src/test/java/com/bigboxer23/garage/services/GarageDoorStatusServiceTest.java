@@ -271,6 +271,73 @@ public class GarageDoorStatusServiceTest {
 		assertEquals(0, service.getAutoCloseTimeRemaining());
 	}
 
+	@Test
+	public void closeWarningSentOnce30SecondsBeforeAutoClose() {
+		garagePin.setHigh(false);
+		GarageDoorStatusService service = start();
+		clock.advance(kAutoCloseDelay - 30_001);
+		service.iterate();
+		verify(communication, never()).garageDoorClosing();
+
+		clock.advance(1);
+		service.iterate();
+		verify(communication, times(1)).garageDoorClosing();
+
+		// iterate runs every 10s, the warning isn't repeated in the same countdown
+		clock.advance(10_000);
+		service.iterate();
+		clock.advance(10_000);
+		service.iterate();
+		verify(communication, times(1)).garageDoorClosing();
+		verify(action, never()).closeDoor();
+
+		clock.advance(10_001);
+		service.iterate();
+		verify(action).closeDoor();
+	}
+
+	@Test
+	public void closeWarningRepeatedAfterTimerReset() {
+		garagePin.setHigh(false);
+		GarageDoorStatusService service = start();
+		clock.advance(kAutoCloseDelay - 30_000);
+		service.iterate();
+		service.resetGarageDoorOpenTime(); // motion in the garage
+		clock.advance(kAutoCloseDelay - 30_000);
+		service.iterate();
+		verify(communication, times(2)).garageDoorClosing();
+	}
+
+	@Test
+	public void noCloseWarningWhenDoorClosed() {
+		garagePin.setHigh(false);
+		GarageDoorStatusService service = start();
+		garagePin.setHigh(true); // closed without the pin event firing
+		clock.advance(kAutoCloseDelay - 30_000);
+		service.iterate();
+		verify(communication, never()).garageDoorClosing();
+	}
+
+	@Test
+	public void disableAutoCloseDelaysThreeHours() {
+		garagePin.setHigh(false);
+		GarageDoorStatusService service = start();
+		clock.advance(60_000);
+		service.disableAutoClose();
+		assertEquals(3 * 60 * 60 * 1000, service.getAutoCloseTimeRemaining());
+
+		// motion doesn't cut the three hours short
+		service.resetGarageDoorOpenTime();
+		assertEquals(3 * 60 * 60 * 1000, service.getAutoCloseTimeRemaining());
+	}
+
+	@Test
+	public void disableAutoCloseDoesNothingWhenClosed() {
+		GarageDoorStatusService service = start();
+		service.disableAutoClose();
+		assertEquals(0, service.getAutoCloseTimeRemaining());
+	}
+
 	// --- house door ---
 
 	@Test
