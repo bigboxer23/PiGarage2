@@ -5,6 +5,7 @@ import com.bigboxer23.garage.util.GpioPinDigitalFactory;
 import com.bigboxer23.garage.util.GpioPinDigitalInputFacade;
 import com.bigboxer23.garage.util.MotionFilter;
 import com.pi4j.io.gpio.*;
+import java.time.Clock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -33,20 +34,30 @@ public class GarageDoorMotionService extends BaseService {
 
 	private final GpioPinDigitalInputFacade statusPin;
 
-	private final MotionFilter filter = new MotionFilter(kDebounce, kFaultWindow, kFaultEdges);
+	private final MotionFilter filter;
+
+	private final Clock clock;
 
 	private boolean reportedFaulty = false;
 
 	public GarageDoorMotionService() {
-		statusPin = GpioPinDigitalFactory.getInstance()
-				.provisionDigitalInputPin(
-						GPIOUtils.getPin(Integer.getInteger("GPIO.motion.pin", 3)), PinPullResistance.PULL_DOWN);
+		this(
+				GpioPinDigitalFactory.getInstance(),
+				Clock.systemUTC(),
+				new MotionFilter(kDebounce, kFaultWindow, kFaultEdges));
+	}
+
+	GarageDoorMotionService(GpioPinDigitalFactory gpioFactory, Clock clock, MotionFilter filter) {
+		this.clock = clock;
+		this.filter = filter;
+		statusPin = gpioFactory.provisionDigitalInputPin(
+				GPIOUtils.getPin(Integer.getInteger("GPIO.motion.pin", 3)), PinPullResistance.PULL_DOWN);
 		statusPin.setDebounce(kPinDebounceMs);
 		statusPin.addListener(theEvent -> {
 			if (theEvent.getState() != PinState.HIGH) {
 				return;
 			}
-			onMotionEdge(System.currentTimeMillis());
+			onMotionEdge(clock.millis());
 		});
 	}
 

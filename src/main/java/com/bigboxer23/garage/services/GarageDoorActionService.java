@@ -19,9 +19,16 @@ public class GarageDoorActionService extends BaseService {
 	/** The delay between the "press" and the "let go" */
 	public static final int kTriggerDelay = Integer.getInteger("triggerDelay", 400);
 
+	private final int triggerDelay;
+
 	public GarageDoorActionService() {
-		pinTrigger = GpioPinDigitalFactory.getInstance()
-				.provisionDigitalOutputPin(GPIOUtils.getPin(Integer.getInteger("GPIO.action.pin", 7)), PinState.HIGH);
+		this(GpioPinDigitalFactory.getInstance(), kTriggerDelay);
+	}
+
+	GarageDoorActionService(GpioPinDigitalFactory gpioFactory, int triggerDelay) {
+		this.triggerDelay = triggerDelay;
+		pinTrigger = gpioFactory.provisionDigitalOutputPin(
+				GPIOUtils.getPin(Integer.getInteger("GPIO.action.pin", 7)), PinState.HIGH);
 	}
 
 	/** Close the door if it is open */
@@ -47,7 +54,7 @@ public class GarageDoorActionService extends BaseService {
 		myStatusService.changingState();
 		pinTrigger.low();
 		try {
-			Thread.sleep(kTriggerDelay);
+			Thread.sleep(triggerDelay);
 		} catch (InterruptedException e) {
 		}
 		pinTrigger.high();
