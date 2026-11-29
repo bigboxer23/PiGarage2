@@ -25,10 +25,11 @@ jobs:
           # github.ref is the base branch for pull_request_target; build the PR's head instead
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Set up JDK 11
+      - name: Set up JDK 17
+        # build tooling (spotless 3.x) needs 17; the app still compiles to Java 8 for the pi (maven.compiler.release)
         uses: actions/setup-java@v5
         with:
-          java-version: 11
+          java-version: 17
           distribution: 'temurin'
           cache: maven
       - name: maven-settings
