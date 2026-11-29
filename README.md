@@ -59,6 +59,7 @@ Note: Power this sensor from 3.3v, not 5v. It has no onboard regulator and its o
 
 <a href="ftp://imall.iteadstudio.com/Sensor/IM120712007/DS_IM120712007.pdf">DHT22</a><br>
 The temperature/humidity sensor wired up to <i>pin 19 (GPIO 10)</i>, <i>pin 17 (3.3v)</i>, <i>pin 25 (ground)</i><br>
+A pull-up resistor (4.7k-10k ohm) connects the 3.3v line to the data line, as the DHT22 datasheet requires.<br>
 Note:  This sensor requires the adafruit dht driver be installed in a path accessible location.<br>
 Example:<br>
 
