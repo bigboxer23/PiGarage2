@@ -24,7 +24,7 @@ Good resource for setting this up: https://drissamri.be/blog/java/enable-https-i
 This project runs on a raspberry pi.  It utilizes GPIO pins to track status of a magnetic sensor mounted to a garage door,
 and a relay used to open/close the door.  It will trigger the garage door to close after a defined amount of time being
 left open.  Additionally, it runs a small webserver which has REST service urls to trigger closing/opening the door
-and checking status.  Additionally there's a dyp-me003 motion sensor wired up to reset the auto close timeout if motion
+and checking status.  Additionally there's a Panasonic EKMC1601112 PIR motion sensor wired up to reset the auto close timeout if motion
 detected.  A temperature and humidity sensor can be attached to allow measurements to be fetched via REST url
 
 Ties together these two projects:<br>
@@ -51,8 +51,9 @@ The solid state relay is wired to <i>pin 6 (Ground)</i>, <i>pin 2 (5v)</i>, and 
 
 #### Motion Sensor:
 
-<a href="http://www.elecfreaks.com/wiki/index.php?title=PIR_Motion_Sensor_Module:DYP-ME003">PIR_Motion_Sensor_Module:DYP-ME003</a><br>
-The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 2 (5v)</i>, <i>pin 6 (Ground)</i><br><br>
+Panasonic EKMC1601112 (PaPIRs, standard detection, black lens)<br>
+The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 1 (3.3v)</i>, <i>pin 6 (Ground)</i><br>
+Note: Power this sensor from 3.3v, not 5v. It has no onboard regulator and its output swings to its supply voltage, so a 5v supply would put 5v on the GPIO pin.<br><br>
 
 #### Temperature/Humidity Sensor (DHT22):
 
