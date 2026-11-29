@@ -37,7 +37,7 @@ Ties together these two projects:<br>
 
         <a href="http://www.smarthome.com/7455/Seco-Larm-SM-226L-Garage-Door-Contacts-for-Closed-Circuits/p.aspx">Seco-Larm SM-226L</a><br>
 
-This is wired to <i>Pin 9 (Ground)</i> and <i>Pin 13 (GPIO 27, WiringPi 2)</i>.<br><br>
+This is wired to <i>Pin 1 (3.3v)</i> and <i>Pin 13 (GPIO 27, WiringPi 2)</i>. The pin uses a pull-down, so a closed door reads high. Do not wire this to 5v.<br><br>
 
 #### Sensor for garage house door:
 
@@ -52,13 +52,14 @@ The solid state relay is wired to <i>pin 6 (Ground)</i>, <i>pin 2 (5v)</i>, and 
 #### Motion Sensor:
 
 Panasonic EKMC1601112 (PaPIRs, standard detection, black lens)<br>
-The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 1 (3.3v)</i>, <i>pin 6 (Ground)</i><br>
+The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 17 (3.3v, shared with the DHT22)</i>, <i>pin 14 (Ground)</i><br>
 Note: Power this sensor from 3.3v, not 5v. It has no onboard regulator and its output swings to its supply voltage, so a 5v supply would put 5v on the GPIO pin.<br><br>
 
 #### Temperature/Humidity Sensor (DHT22):
 
 <a href="ftp://imall.iteadstudio.com/Sensor/IM120712007/DS_IM120712007.pdf">DHT22</a><br>
 The temperature/humidity sensor wired up to <i>pin 19 (GPIO 10)</i>, <i>pin 17 (3.3v)</i>, <i>pin 25 (ground)</i><br>
+A pull-up resistor (4.7k-10k ohm) connects the 3.3v line to the data line, as the DHT22 datasheet requires.<br>
 Note:  This sensor requires the adafruit dht driver be installed in a path accessible location.<br>
 Example:<br>
 
