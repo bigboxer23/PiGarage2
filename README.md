@@ -37,7 +37,7 @@ Ties together these two projects:<br>
 
         <a href="http://www.smarthome.com/7455/Seco-Larm-SM-226L-Garage-Door-Contacts-for-Closed-Circuits/p.aspx">Seco-Larm SM-226L</a><br>
 
-This is wired to <i>Pin 9 (Ground)</i> and <i>Pin 13 (GPIO 27, WiringPi 2)</i>.<br><br>
+This is wired to <i>Pin 1 (3.3v)</i> and <i>Pin 13 (GPIO 27, WiringPi 2)</i>. The pin uses a pull-down, so a closed door reads high. Do not wire this to 5v.<br><br>
 
 #### Sensor for garage house door:
 
