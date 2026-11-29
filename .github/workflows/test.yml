@@ -3,7 +3,7 @@ name: "Tests and Code Coverage"
 on:
   push:
     branches: [ master ]
-  pull_request_target:
+  pull_request:
 
 concurrency:
   # one run per PR (or per push), newer commits cancel older in-progress runs
@@ -14,16 +14,13 @@ jobs:
   test:
     name: Run Tests and Generate Coverage
     runs-on: ubuntu-latest
-    # pull_request_target runs with secrets, so only build PR code from branches in this repo (never forks)
-    if: ${{ github.event_name == 'push' || ((github.actor == 'dependabot[bot]' || github.actor == 'bigboxer23') && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.event_name == 'push' || github.actor == 'dependabot[bot]' || github.actor == 'bigboxer23' }}
     permissions:
       contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # github.ref is the base branch for pull_request_target; build the PR's head instead
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Set up JDK 17
         # build tooling (spotless 3.x) needs 17; the app still compiles to Java 8 for the pi (maven.compiler.release)
