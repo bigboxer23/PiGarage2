@@ -1,4 +1,6 @@
 [![CodeQL](https://github.com/bigboxer23/PiGarage2/actions/workflows/codeql.yml/badge.svg)](https://github.com/bigboxer23/PiGarage2/actions/workflows/codeql.yml)
+[![Build Status](https://github.com/bigboxer23/PiGarage2/actions/workflows/test.yml/badge.svg)](https://github.com/bigboxer23/PiGarage2/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/bigboxer23/PiGarage2/branch/master/graph/badge.svg)](https://codecov.io/gh/bigboxer23/PiGarage2)
 
 # PiGarage 2.1
 

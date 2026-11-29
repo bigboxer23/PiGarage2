@@ -1,4 +1,4 @@
-name: "Tests"
+name: "Tests and Code Coverage"
 
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   test:
-    name: mvn test
+    name: Run Tests and Generate Coverage
     runs-on: ubuntu-latest
     # pull_request_target runs with secrets, so only build PR code from branches in this repo (never forks)
     if: ${{ github.event_name == 'push' || ((github.actor == 'dependabot[bot]' || github.actor == 'bigboxer23') && github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -36,11 +36,18 @@ jobs:
         with:
           servers: '[{"id": "github", "username": "dummy", "password": "${GITHUB_TOKEN_REF}"}]'
           githubServer: false
-      - name: Run tests
-        # stop at test: package would read application.properties and scp to the pi
+      - name: Run tests with coverage
+        # stop at test (jacoco reports there): package would read application.properties and scp to the pi
         run: mvn clean test -B -V -e -Dspotless.check.skip=true -Dspotless.apply.skip=true
         env:
           GITHUB_TOKEN_REF: ${{ secrets.GH_PAT_FOR_ACTIONS_TOKEN }}
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: target/site/jacoco/jacoco.xml
+          fail_ci_if_error: true
+          slug: bigboxer23/pigarage2
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
