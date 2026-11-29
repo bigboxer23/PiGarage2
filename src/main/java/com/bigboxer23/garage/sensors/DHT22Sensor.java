@@ -1,6 +1,7 @@
 package com.bigboxer23.garage.sensors;
 
 import java.nio.charset.Charset;
+import java.time.Clock;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 
@@ -12,16 +13,53 @@ public class DHT22Sensor {
 	private static final String kHumidity = "Hum =";
 	private static final long kPollingInterval = 60000;
 
+	/** Runs the external sensor driver and kill commands */
+	interface ProcessRunner {
+		/** Run the command and return its stdout */
+		String readOutput(String command) throws Exception;
+
+		/** Run the command and return its exit code */
+		int waitFor(String command) throws Exception;
+	}
+
+	private static final ProcessRunner kRuntimeRunner = new ProcessRunner() {
+		@Override
+		public String readOutput(String command) throws Exception {
+			Process aProcess = Runtime.getRuntime().exec(command);
+			return IOUtils.toString(aProcess.getInputStream(), Charset.defaultCharset());
+		}
+
+		@Override
+		public int waitFor(String command) throws Exception {
+			return Runtime.getRuntime().exec(command).waitFor();
+		}
+	};
+
 	private final int myPin;
 	private String myLastValue;
 
-	private long myLastUpdate = System.currentTimeMillis();
+	private long myLastUpdate;
+
+	private final Clock clock;
+
+	private final ProcessRunner runner;
+
+	/** Wait between reads when the sensor returns a bad result */
+	private final long retryDelayMs;
 
 	/**
 	 * @param thePin the GPIO pin number to use
 	 */
 	public DHT22Sensor(int thePin) {
+		this(thePin, Clock.systemUTC(), kRuntimeRunner, 1000);
+	}
+
+	DHT22Sensor(int thePin, Clock clock, ProcessRunner runner, long retryDelayMs) {
 		myPin = thePin;
+		this.clock = clock;
+		this.runner = runner;
+		this.retryDelayMs = retryDelayMs;
+		myLastUpdate = clock.millis();
 	}
 
 	public float getHumidity() {
@@ -65,15 +103,14 @@ public class DHT22Sensor {
 		try {
 			for (int ai = 0; ai < 10; ai++) {
 				log.debug("Reading value from sensor");
-				Process aProcess = Runtime.getRuntime().exec(String.format("Adafruit_DHT 22 %d", myPin));
-				String aResult = IOUtils.toString(aProcess.getInputStream(), Charset.defaultCharset());
+				String aResult = runner.readOutput(String.format("Adafruit_DHT 22 %d", myPin));
 				log.debug("done reading value from sensor...");
 				if (aResult.contains("Temp")) {
-					myLastUpdate = System.currentTimeMillis();
+					myLastUpdate = clock.millis();
 					return aResult;
 				}
 				log.debug("Bad result from sensor " + aResult);
-				Thread.sleep(1000);
+				Thread.sleep(retryDelayMs);
 			}
 			return null;
 		} catch (Exception theException) {
@@ -88,16 +125,15 @@ public class DHT22Sensor {
 	 * @return
 	 */
 	private boolean isProcessHung() {
-		return myLastUpdate < System.currentTimeMillis() - (300000); // 5 * 60 * 1000, 5min
+		return myLastUpdate < clock.millis() - (300000); // 5 * 60 * 1000, 5min
 	}
 
 	private void killHungAdafruit_DHTProcess() {
 		try {
 			log.debug("Killing hung process, last update " + myLastUpdate);
-			int aProcessResult =
-					Runtime.getRuntime().exec("sudo killall -9 Adafruit_DHT").waitFor();
+			int aProcessResult = runner.waitFor("sudo killall -9 Adafruit_DHT");
 			log.info(aProcessResult + " Sensor process is hung, killing process. Last update " + myLastUpdate);
-			myLastUpdate = System.currentTimeMillis();
+			myLastUpdate = clock.millis();
 		} catch (Exception theE) {
 			log.error("killHungAdafruit_DHTProcess", theE);
 		}

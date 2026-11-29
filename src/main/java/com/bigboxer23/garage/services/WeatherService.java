@@ -18,7 +18,11 @@ public class WeatherService extends BaseService {
 	private long myLastUpdate;
 
 	public WeatherService() {
-		mySensor = new DHT22Sensor(Integer.getInteger("GPIO.temp.pin", 10));
+		this(new DHT22Sensor(Integer.getInteger("GPIO.temp.pin", 10)));
+	}
+
+	WeatherService(DHT22Sensor sensor) {
+		mySensor = sensor;
 	}
 
 	public float getTemperature() {
@@ -32,7 +36,7 @@ public class WeatherService extends BaseService {
 	}
 
 	@Scheduled(fixedRate = 5000)
-	private void refreshInformation() {
+	void refreshInformation() {
 		log.debug("Getting new sensorData...");
 		myCachedTemperature = mySensor.getTemperature();
 		myCachedHumidity = mySensor.getHumidity();
@@ -40,7 +44,7 @@ public class WeatherService extends BaseService {
 	}
 
 	@Scheduled(fixedRate = 60000)
-	private void queryFromSensor() {
+	void queryFromSensor() {
 		mySensor.checkForUpdates();
 	}
 }
