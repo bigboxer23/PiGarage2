@@ -8,6 +8,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import okhttp3.MediaType;
+import okhttp3.Protocol;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.Buffer;
+import okio.BufferedSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -33,7 +40,10 @@ public class CommunicationServiceTest {
 
 	@BeforeEach
 	public void setUp() {
-		service = new CommunicationService(requested::add);
+		service = new CommunicationService(url -> {
+			requested.add(url);
+			return response(url, new TrackingBody());
+		});
 		service.setStatusService(status);
 		setUrls(OPEN, CLOSE, NOTIFY, MOTION, HOUSE, WARNING);
 	}
@@ -84,6 +94,31 @@ public class CommunicationServiceTest {
 	}
 
 	@Test
+	public void responseIsClosed() {
+		List<TrackingBody> bodies = new ArrayList<>();
+		CommunicationService closing = new CommunicationService(url -> {
+			TrackingBody body = new TrackingBody();
+			bodies.add(body);
+			return response(url, body);
+		});
+		ReflectionTestUtils.setField(closing, "kMotionUrl", MOTION);
+		closing.motionDetected();
+		assertEquals(1, bodies.size());
+		assertTrue(bodies.get(0).closed, "response left open, leaks the connection");
+	}
+
+	@Test
+	public void unexpectedExceptionIsLoggedNotThrown() {
+		// e.g. OkHttp rejecting a malformed url, must not escape into the scheduler or pin
+		// listeners
+		CommunicationService failing = new CommunicationService(url -> {
+			throw new IllegalArgumentException("Expected URL scheme 'http' or 'https'");
+		});
+		ReflectionTestUtils.setField(failing, "kGarageCloseWarningUrl", "not a url");
+		assertDoesNotThrow(failing::garageDoorClosing);
+	}
+
+	@Test
 	public void ioExceptionIsLoggedNotThrown() {
 		List<String> attempted = new ArrayList<>();
 		CommunicationService failing = new CommunicationService(url -> {
@@ -97,5 +132,42 @@ public class CommunicationServiceTest {
 		assertDoesNotThrow(failing::garageDoorOpened);
 		// a failure on the first url doesn't stop the second
 		assertEquals(Arrays.asList(NOTIFY, OPEN), attempted);
+	}
+
+	private static Response response(String url, ResponseBody body) {
+		return new Response.Builder()
+				.request(new Request.Builder().url(url).build())
+				.protocol(Protocol.HTTP_1_1)
+				.code(200)
+				.message("OK")
+				.body(body)
+				.build();
+	}
+
+	private static class TrackingBody extends ResponseBody {
+		boolean closed;
+
+		private final Buffer source = new Buffer().writeUtf8("ok");
+
+		@Override
+		public MediaType contentType() {
+			return null;
+		}
+
+		@Override
+		public long contentLength() {
+			return 2;
+		}
+
+		@Override
+		public BufferedSource source() {
+			return source;
+		}
+
+		@Override
+		public void close() {
+			closed = true;
+			super.close();
+		}
 	}
 }
