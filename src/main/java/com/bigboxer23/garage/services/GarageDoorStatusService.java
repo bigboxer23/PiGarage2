@@ -26,6 +26,9 @@ public class GarageDoorStatusService extends BaseService {
 
 	private static final long kDisableAutoCloseDelay = 1000 * 60 * 60 * 3;
 
+	/** How long before auto close to send the closing warning */
+	private static final long kCloseWarningMs = 30 * 1000;
+
 	/** Hardware level debounce to filter contact bounce on the house door sensor */
 	private static final int kHousePinDebounceMs = 50;
 
@@ -56,6 +59,12 @@ public class GarageDoorStatusService extends BaseService {
 	private long historicOpenTime;
 
 	private long lastGarageDoorEvent = -1;
+
+	/**
+	 * The auto close deadline the closing warning was last sent for, so it's sent once per
+	 * countdown
+	 */
+	private long warnedForOpenTime = -1;
 
 	private final Clock clock;
 
@@ -132,10 +141,10 @@ public class GarageDoorStatusService extends BaseService {
 	}
 
 	/**
-	 * @return true if opened within 5 seconds
+	 * @return true if opened within 15 seconds
 	 */
 	public boolean isHouseDoorRecentlyOpened() {
-		log.warn("time: " + clock.millis() + " " + myLastOpenHouseDoor + " " + (clock.millis() - myLastOpenHouseDoor));
+		log.debug("time: " + clock.millis() + " " + myLastOpenHouseDoor + " " + (clock.millis() - myLastOpenHouseDoor));
 		return clock.millis() - myLastOpenHouseDoor <= 15000;
 	}
 
@@ -187,9 +196,9 @@ public class GarageDoorStatusService extends BaseService {
 		}
 	}
 
-	/** Set the auto close time forward 10x the normal wait, so won't close for a long while */
+	/** Push auto close out three hours from now, so won't close for a long while */
 	public void disableAutoClose() {
-		setAutoCloseDelay(myOpenTime + kDisableAutoCloseDelay);
+		setAutoCloseDelay(kDisableAutoCloseDelay);
 	}
 
 	/**
@@ -204,7 +213,11 @@ public class GarageDoorStatusService extends BaseService {
 				+ clock.millis()
 				+ " check: "
 				+ (clock.millis() - myOpenTime));
-		if (myOpenTime > 0 && (clock.millis() - myOpenTime - 30000) > 0) {
+		if (myOpenTime > 0
+				&& myOpenTime != warnedForOpenTime
+				&& myOpenTime - clock.millis() <= kCloseWarningMs
+				&& isGarageDoorOpen()) {
+			warnedForOpenTime = myOpenTime;
 			myCommunicationService.garageDoorClosing();
 		}
 		if (myOpenTime > 0 && (clock.millis() - myOpenTime) > 0) {
