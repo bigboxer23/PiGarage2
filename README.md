@@ -52,7 +52,7 @@ The solid state relay is wired to <i>pin 6 (Ground)</i>, <i>pin 2 (5v)</i>, and 
 #### Motion Sensor:
 
 Panasonic EKMC1601112 (PaPIRs, standard detection, black lens)<br>
-The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 1 (3.3v)</i>, <i>pin 6 (Ground)</i><br>
+The motion sensor wired up to <i>pin 15 (GPIO 22, WiringPi 3)</i>, <i>pin 17 (3.3v, shared with the DHT22)</i>, <i>pin 14 (Ground)</i><br>
 Note: Power this sensor from 3.3v, not 5v. It has no onboard regulator and its output swings to its supply voltage, so a 5v supply would put 5v on the GPIO pin.<br><br>
 
 #### Temperature/Humidity Sensor (DHT22):

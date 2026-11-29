@@ -10,14 +10,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Panasonic EKMC1601112 PIR sensor wired up to WiringPi 3 (pin 15), 3.3v (pin 1), grd (pin 6). It
- * must be powered from 3.3v since its output swings to its supply voltage. A rising edge means
- * motion, which tells the status service to reset its auto close timer (we're actively in the
- * garage working on something).
+ * Panasonic EKMC1601112 PIR sensor wired up to WiringPi 3 (pin 15), 3.3v (pin 17, shared with the
+ * DHT22), grd (pin 14). It must be powered from 3.3v since its output swings to its supply voltage.
+ * A rising edge means motion, which tells the status service to reset its auto close timer (we're
+ * actively in the garage working on something).
  *
  * <p>The previous sensor (DYP-ME003) sometimes got stuck oscillating (a flaky connection or supply
- * noise makes it retrigger itself every few seconds). That would keep the door from ever auto closing, so {@link
- * MotionFilter} detects it and suppresses motion until the sensor calms down.
+ * noise makes it retrigger itself every few seconds). That would keep the door from ever auto
+ * closing, so {@link MotionFilter} detects it and suppresses motion until the sensor calms down.
  */
 @Slf4j
 @Component
