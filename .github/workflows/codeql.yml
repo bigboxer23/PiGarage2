@@ -1,7 +1,7 @@
 name: "CodeQL"
 
 on:
-  pull_request_target:
+  pull_request:
   schedule:
     - cron: '14 10 * * 1'
 
@@ -9,8 +9,7 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
-    # pull_request_target runs with secrets, so only build PR code from branches in this repo (never forks)
-    if: ${{ (github.actor == 'dependabot[bot]' || github.actor == 'bigboxer23') && (github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.actor == 'dependabot[bot]' || github.actor == 'bigboxer23' }}
     permissions:
       actions: read
       contents: read
@@ -23,9 +22,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          # github.ref is the base branch for pull_request_target; build the PR's head instead
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
