@@ -2,8 +2,8 @@ package com.bigboxer23.garage.services;
 
 import com.bigboxer23.utils.http.OkHttpUtil;
 import java.io.IOException;
-
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.Response;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -30,8 +30,23 @@ public class CommunicationService extends BaseService {
 	@Value("${GarageHouseDoorUrl}")
 	private String kHouseDoorUrl;
 
-	@Value("$GarageCloseWarningUrl")
+	@Value("${GarageCloseWarningUrl}")
 	private String kGarageCloseWarningUrl;
+
+	/** Makes the GET request for a notification url, the caller closes the response */
+	interface HttpCaller {
+		Response get(String url) throws IOException;
+	}
+
+	private final HttpCaller httpCaller;
+
+	public CommunicationService() {
+		this(url -> OkHttpUtil.getSynchronous(url, null));
+	}
+
+	CommunicationService(HttpCaller httpCaller) {
+		this.httpCaller = httpCaller;
+	}
 
 	public void garageDoorOpened() {
 		log.info("Potentially Sending Notification " + myStatusService.isHouseDoorRecentlyOpened());
@@ -66,9 +81,11 @@ public class CommunicationService extends BaseService {
 		if (theUrl == null || theUrl.length() == 0) {
 			return;
 		}
-		try {
-			OkHttpUtil.getSynchronous(theUrl, null);
-		} catch (IOException e) {
+		// close the response so the connection goes back to the pool instead of leaking
+		try (Response ignored = httpCaller.get(theUrl)) {
+		} catch (IOException | RuntimeException e) {
+			// RuntimeException: OkHttp rejects malformed urls with IllegalArgumentException, which
+			// must not escape into the scheduler or GPIO listener threads
 			log.warn("error doing action: " + theUrl, e);
 		}
 	}
